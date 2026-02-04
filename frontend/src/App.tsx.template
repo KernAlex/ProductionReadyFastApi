@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react'
+import './App.css'
+
+interface HealthCheck {
+  status: string
+  project: string
+  version: string
+}
+
+function App() {
+  const [apiMessage, setApiMessage] = useState<string>('')
+  const [apiHealth, setApiHealth] = useState<HealthCheck | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    // Fetch from backend API
+    const fetchData = async () => {
+      try {
+        // Fetch Hello World from API
+        const helloRes = await fetch('/api/v1/hello')
+        const helloData = await helloRes.json()
+        setApiMessage(helloData.message)
+
+        // Fetch health check
+        const healthRes = await fetch('/api/health')
+        const healthData = await healthRes.json()
+        setApiHealth(healthData)
+      } catch (error) {
+        console.error('Failed to fetch from API:', error)
+        setApiMessage('Failed to connect to backend')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [])
+
+  return (
+    <div className="app">
+      <div className="container">
+        <div className="emoji">🚀</div>
+        <h1>Hello World!</h1>
+        <p className="subtitle">Welcome to {{PROJECT_NAME}}</p>
+
+        {loading ? (
+          <p className="status loading">Connecting to backend...</p>
+        ) : (
+          <>
+            <div className="api-status">
+              <h2>Backend API Status</h2>
+              {apiHealth && (
+                <div className="status-card success">
+                  <p>✓ {apiHealth.status.toUpperCase()}</p>
+                  <p>Version: {apiHealth.version}</p>
+                  <p>Message: {apiMessage}</p>
+                </div>
+              )}
+              {!apiHealth && (
+                <div className="status-card error">
+                  <p>✗ Backend not connected</p>
+                  <p className="error-message">{apiMessage}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="tech-stack">
+              <h3>Tech Stack</h3>
+              <div className="stack-grid">
+                <div className="stack-item">
+                  <strong>Frontend:</strong> React 19 + Vite + TypeScript
+                </div>
+                <div className="stack-item">
+                  <strong>Backend:</strong> FastAPI + Python 3.13
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default App

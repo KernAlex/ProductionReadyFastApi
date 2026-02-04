@@ -1,0 +1,181 @@
+#!/bin/bash
+
+# Development Script
+# Starts both backend and frontend development servers
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+print_stage() {
+    echo -e "\n${BLUE}========================================${NC}"
+    echo -e "${BLUE} $1${NC}"
+    echo -e "${BLUE}========================================${NC}\n"
+}
+
+print_success() {
+    echo -e "${GREEN}✓ $1${NC}"
+}
+
+print_error() {
+    echo -e "${RED}✗ $1${NC}"
+}
+
+print_warning() {
+    echo -e "${YELLOW}⚠ $1${NC}"
+}
+
+# Get script directory and project root
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+# Check if directories exist
+if [ ! -d "$PROJECT_ROOT/backend" ]; then
+    print_error "Backend directory not found!"
+    exit 1
+fi
+
+if [ ! -d "$PROJECT_ROOT/frontend" ]; then
+    print_error "Frontend directory not found!"
+    exit 1
+fi
+
+# Parse command line arguments
+MODE="both"
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --backend)
+            MODE="backend"
+            shift
+            ;;
+        --frontend)
+            MODE="frontend"
+            shift
+            ;;
+        --help)
+            echo "Development Server Script"
+            echo ""
+            echo "Usage: $0 [options]"
+            echo ""
+            echo "Options:"
+            echo "  --backend     Run only backend server"
+            echo "  --frontend    Run only frontend server"
+            echo "  (no option)   Run both servers (default)"
+            echo "  --help        Show this help message"
+            exit 0
+            ;;
+        *)
+            print_error "Unknown option: $1"
+            exit 1
+            ;;
+    esac
+done
+
+# Function to cleanup on exit
+cleanup() {
+    print_warning "\nShutting down development servers..."
+
+    # Get all background job PIDs
+    local pids=$(jobs -p)
+
+    if [ -n "$pids" ]; then
+        # Send SIGTERM to all background processes
+        echo "$pids" | xargs kill 2>/dev/null
+
+        # Wait up to 5 seconds for graceful shutdown
+        local count=0
+        while [ $count -lt 10 ] && [ -n "$(jobs -p)" ]; do
+            sleep 0.5
+            count=$((count + 1))
+        done
+
+        # Force kill any remaining processes
+        local remaining=$(jobs -p)
+        if [ -n "$remaining" ]; then
+            echo "$remaining" | xargs kill -9 2>/dev/null
+        fi
+    fi
+
+    print_success "Servers stopped"
+    exit 0
+}
+
+trap cleanup SIGINT SIGTERM EXIT
+
+# Start backend
+start_backend() {
+    print_stage "Starting Backend (FastAPI)"
+    cd "$PROJECT_ROOT/backend"
+
+    # Check if uv is installed
+    if ! command -v uv &> /dev/null; then
+        print_error "uv not found! Please install uv first:"
+        print_warning "curl -LsSf https://astral.sh/uv/install.sh | sh"
+        return 1
+    fi
+
+    # Check if .env exists, copy from .env.example if not
+    if [ ! -f ".env" ]; then
+        if [ -f ".env.example" ]; then
+            print_warning ".env not found, copying from .env.example"
+            cp .env.example .env
+        else
+            print_warning ".env not found! Create one from .env.example"
+        fi
+    fi
+
+    # Install dependencies
+    print_success "Installing backend dependencies..."
+    uv sync
+
+    # Start backend server
+    print_success "Starting backend server on http://localhost:{{BACKEND_PORT}}"
+    uv run uvicorn src.main:app --reload --port {{BACKEND_PORT}} &
+    BACKEND_PID=$!
+}
+
+# Start frontend
+start_frontend() {
+    print_stage "Starting Frontend (React + Vite)"
+    cd "$PROJECT_ROOT/frontend"
+
+    # Check if node_modules exists
+    if [ ! -d "node_modules" ]; then
+        print_success "Installing frontend dependencies..."
+        npm install
+    fi
+
+    # Start frontend server
+    print_success "Starting frontend server on http://localhost:{{FRONTEND_PORT}}"
+    npm run dev &
+    FRONTEND_PID=$!
+}
+
+# Main execution
+print_stage "{{PROJECT_NAME}} Development Environment"
+
+case $MODE in
+    backend)
+        start_backend
+        ;;
+    frontend)
+        start_frontend
+        ;;
+    both)
+        start_backend
+        start_frontend
+        ;;
+esac
+
+# Wait for servers
+print_success "\nDevelopment servers are running!"
+print_success "Frontend: http://localhost:{{FRONTEND_PORT}}"
+print_success "Backend:  http://localhost:{{BACKEND_PORT}}"
+print_success "API Docs: http://localhost:{{BACKEND_PORT}}/docs"
+echo -e "\n${YELLOW}Press Ctrl+C to stop all servers${NC}\n"
+
+# Wait for background processes
+wait
