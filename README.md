@@ -16,12 +16,18 @@ A modern, production-ready template for building full-stack web applications wit
 
 ## Getting Started
 
-### 1. Clone or Use This Template
+### 1. Create Your Project
+
+**Option A — GitHub "Use this template" (recommended)**
+
+Click the **"Use this template"** button on GitHub. This creates a new repository with a clean history — no need to manually remove the template's git history.
+
+**Option B — Clone and detach**
 
 ```bash
-# Use GitHub's "Use this template" button, or:
-git clone https://github.com/yourusername/ProductionReadyFastApi.git my-project
+git clone https://github.com/KernAlex/ProductionReadyFastApi.git my-project
 cd my-project
+rm -rf .git    # Remove the template's git history
 ```
 
 ### 2. Run Interactive Setup
@@ -40,7 +46,14 @@ It then:
 - Replaces all template placeholders with your values
 - Creates `.env` files from `.env.template` files
 - Generates `docker-compose.yml` from its template
-- Optionally initializes a fresh git repository
+- Offers to initialize a fresh git repository with an initial commit
+
+After setup, point git to your new remote:
+
+```bash
+git remote add origin https://github.com/you/my-project.git
+git push -u origin main
+```
 
 ### 3. Start PostgreSQL
 
