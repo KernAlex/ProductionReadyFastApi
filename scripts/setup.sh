@@ -392,10 +392,9 @@ show_next_steps() {
     echo "   API Docs: ${GREEN}http://localhost:$BACKEND_PORT/docs${NC}"
     echo ""
     echo "Documentation:"
-    echo "  - Quick start:   QUICKSTART.md"
-    echo "  - Architecture:  CLAUDE.md"
-    echo "  - Configuration: CONFIG.md"
-    echo "  - Template guide: TEMPLATE.md"
+    echo "  - Getting started: README.md"
+    echo "  - Architecture:    CLAUDE.md"
+    echo "  - Configuration:   CONFIG.md"
     echo ""
     print_success "Happy coding! 🚀"
 }
